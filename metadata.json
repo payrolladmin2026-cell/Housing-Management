@@ -1,0 +1,6 @@
+{
+  "name": "Management Mess Housing",
+  "description": "Enterprise Housing Management System with 3D/2D Builder Map, QR-Based House Access, Live Camera Time-Mark Documentation, and Google Sheets & Drive Integration.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
