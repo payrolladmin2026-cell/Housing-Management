@@ -128,9 +128,441 @@
 @media (prefers-reduced-motion: reduce) {
   .dashboard-page,
   .dashboard-card,
-  .dashboard-card * {
-    animation-duration: 0.01ms !important;
+  .dashboard-card *,
+  .glass-ambient-orb,
+  .tab-panel-enter-forward,
+  .tab-panel-enter-backward,
+  .tab-panel-enter-fade,
+  .glass-shimmer-once,
+  .glass-glow-pulse,
+  .glass-popover-enter,
+  .glass-sheet-enter {
+    animation: none !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* =========================================================
+   PREMIUM GLASSMORPHISM TAB NAVIGATION SYSTEM
+   ========================================================= */
+
+/* Ambient layered sapphire backdrop so glass genuinely refracts depth */
+.ambient-glass-canvas {
+  background-color: #f1f5fb;
+  background-image:
+    radial-gradient(at 12% 4%, rgba(56, 189, 248, 0.16) 0px, transparent 42%),
+    radial-gradient(at 88% 2%, rgba(37, 99, 235, 0.15) 0px, transparent 44%),
+    radial-gradient(at 50% 0%, rgba(99, 102, 241, 0.09) 0px, transparent 48%),
+    radial-gradient(at 92% 96%, rgba(14, 165, 233, 0.11) 0px, transparent 40%),
+    radial-gradient(at 6% 92%, rgba(37, 99, 235, 0.08) 0px, transparent 38%);
+}
+
+.ambient-glass-grid {
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 15%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 15%, transparent 100%);
+}
+
+.glass-ambient-orb {
+  animation: glass-orb-drift 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.glass-ambient-orb-delayed {
+  animation: glass-orb-drift 21s ease-in-out infinite alternate-reverse;
+  will-change: transform;
+}
+
+@keyframes glass-orb-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(24px, 14px, 0) scale(1.06);
+  }
+}
+
+/* Sticky outer header strip */
+.glass-header-shell {
+  background: linear-gradient(
+    180deg,
+    rgba(241, 245, 251, 0.86) 0%,
+    rgba(241, 245, 251, 0.62) 72%,
+    rgba(241, 245, 251, 0) 100%
+  );
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+}
+
+.glass-mobile-header {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(240, 247, 255, 0.72) 100%
+  );
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid rgba(191, 219, 254, 0.65);
+  box-shadow: 0 8px 28px -18px rgba(15, 23, 42, 0.2);
+}
+
+/* Midnight Sapphire Frosted Glass Rail (Primary desktop & mobile dock) */
+.glass-nav-rail-dark {
+  background: linear-gradient(
+    180deg,
+    rgba(13, 25, 48, 0.84) 0%,
+    rgba(8, 17, 35, 0.78) 100%
+  );
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(148, 197, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.12),
+    0 20px 44px -18px rgba(8, 22, 49, 0.58),
+    0 0 0 1px rgba(15, 23, 42, 0.18),
+    0 0 32px -12px rgba(37, 99, 235, 0.42);
+}
+
+/* Crystal Ice Frosted Glass Rail (In-page sub-tabs) */
+.glass-nav-rail-light {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(235, 244, 255, 0.58) 100%
+  );
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  border: 1px solid rgba(191, 219, 254, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(147, 197, 253, 0.26),
+    0 14px 32px -20px rgba(37, 99, 235, 0.3),
+    0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+/* Frosted Glass Action Buttons (top bar controls) */
+.glass-action-btn {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(241, 247, 255, 0.66) 100%
+  );
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  border: 1px solid rgba(191, 219, 254, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 20px -12px rgba(37, 99, 235, 0.25);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 200ms ease,
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.glass-action-btn:hover:not(:disabled) {
+  border-color: rgba(96, 165, 250, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 10px 24px -12px rgba(37, 99, 235, 0.42),
+    0 0 16px -6px rgba(56, 189, 248, 0.4);
+  transform: translateY(-1px);
+}
+
+.glass-action-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+/* Sliding Active Pills */
+.glass-active-pill-dark {
+  background: linear-gradient(
+    135deg,
+    rgba(37, 99, 235, 0.92) 0%,
+    rgba(59, 130, 246, 0.86) 52%,
+    rgba(14, 165, 233, 0.86) 100%
+  );
+  border: 1px solid rgba(186, 230, 253, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(125, 211, 252, 0.32),
+    0 8px 24px -6px rgba(37, 99, 235, 0.65),
+    0 0 22px -2px rgba(56, 189, 248, 0.42);
+}
+
+.glass-active-pill-light {
+  background: linear-gradient(
+    135deg,
+    #1d4ed8 0%,
+    #2563eb 52%,
+    #0284c7 100%
+  );
+  border: 1px solid rgba(147, 197, 253, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(125, 211, 252, 0.25),
+    0 10px 26px -10px rgba(37, 99, 235, 0.62),
+    0 0 18px -4px rgba(56, 189, 248, 0.38);
+}
+
+.glass-hover-pill-dark {
+  background: linear-gradient(
+    180deg,
+    rgba(148, 197, 255, 0.14) 0%,
+    rgba(56, 189, 248, 0.08) 100%
+  );
+  border: 1px solid rgba(148, 197, 255, 0.18);
+}
+
+.glass-hover-pill-light {
+  background: linear-gradient(
+    180deg,
+    rgba(219, 234, 254, 0.72) 0%,
+    rgba(224, 242, 254, 0.56) 100%
+  );
+  border: 1px solid rgba(147, 197, 253, 0.52);
+}
+
+/* Pointer-following radial glass spotlight */
+.glass-spotlight-dark {
+  background: radial-gradient(
+    220px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(56, 189, 248, 0.22),
+    rgba(37, 99, 235, 0.08) 42%,
+    transparent 74%
+  );
+}
+
+.glass-spotlight-light {
+  background: radial-gradient(
+    240px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(59, 130, 246, 0.16),
+    rgba(56, 189, 248, 0.06) 44%,
+    transparent 74%
+  );
+}
+
+/* Subtle glowing beam along active pill */
+.glass-beam {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(186, 230, 253, 0.85) 30%,
+    #ffffff 50%,
+    rgba(125, 211, 252, 0.9) 70%,
+    transparent 100%
+  );
+  box-shadow: 0 0 10px 1px rgba(56, 189, 248, 0.78);
+}
+
+/* Delicate light shimmer pass across active pill on tab switch */
+.glass-shimmer-once {
+  background: linear-gradient(
+    110deg,
+    transparent 18%,
+    rgba(255, 255, 255, 0.34) 48%,
+    transparent 76%
+  );
+  animation: glass-shimmer-sweep 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes glass-shimmer-sweep {
+  from {
+    transform: translate3d(-115%, 0, 0);
+    opacity: 0.95;
+  }
+  to {
+    transform: translate3d(115%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.glass-glow-pulse {
+  animation: glass-glow-breathe 3.6s ease-in-out infinite;
+}
+
+@keyframes glass-glow-breathe {
+  0%, 100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Brand emblem glow */
+.glass-brand-mark {
+  background: linear-gradient(140deg, #1d4ed8 0%, #2563eb 50%, #0ea5e9 100%);
+  border: 1px solid rgba(186, 230, 253, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 10px 24px -8px rgba(37, 99, 235, 0.65),
+    0 0 18px -4px rgba(56, 189, 248, 0.5);
+}
+
+/* Floating Glass Popovers */
+.glass-popover-light {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(241, 247, 255, 0.88) 100%
+  );
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid rgba(191, 219, 254, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 24px 54px -20px rgba(15, 23, 42, 0.28),
+    0 0 28px -12px rgba(37, 99, 235, 0.28);
+}
+
+.glass-popover-dark {
+  background: linear-gradient(
+    180deg,
+    rgba(13, 25, 48, 0.92) 0%,
+    rgba(8, 17, 35, 0.9) 100%
+  );
+  backdrop-filter: blur(26px) saturate(195%);
+  -webkit-backdrop-filter: blur(26px) saturate(195%);
+  border: 1px solid rgba(148, 197, 255, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 26px 54px -18px rgba(8, 22, 49, 0.66),
+    0 0 30px -10px rgba(56, 189, 248, 0.28);
+}
+
+.glass-popover-enter {
+  animation: glass-popover-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top right;
+}
+
+@keyframes glass-popover-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.glass-sheet-enter {
+  animation: glass-sheet-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: bottom right;
+}
+
+@keyframes glass-sheet-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Interactive Glass Status Tab Card (Monitoring) */
+.glass-status-tab {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(241, 247, 255, 0.62) 100%
+  );
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border: 1px solid rgba(203, 213, 225, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 20px -16px rgba(15, 23, 42, 0.18);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    box-shadow 220ms ease,
+    background 220ms ease,
+    color 200ms ease;
+}
+
+.glass-status-tab:hover {
+  transform: translateY(-2px);
+  border-color: rgba(96, 165, 250, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 14px 28px -16px rgba(37, 99, 235, 0.35),
+    0 0 16px -6px rgba(56, 189, 248, 0.28);
+}
+
+.glass-status-tab-active {
+  background: linear-gradient(
+    135deg,
+    #1d4ed8 0%,
+    #2563eb 54%,
+    #0284c7 100%
+  );
+  border: 1px solid rgba(186, 230, 253, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 14px 28px -12px rgba(37, 99, 235, 0.62),
+    0 0 22px -6px rgba(56, 189, 248, 0.45);
+}
+
+/* Smooth direction-aware tab content transitions */
+.tab-panel-enter-forward {
+  animation: tab-slide-forward 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.tab-panel-enter-backward {
+  animation: tab-slide-backward 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.tab-panel-enter-fade {
+  animation: tab-fade-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes tab-slide-forward {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 4px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tab-slide-backward {
+  from {
+    opacity: 0;
+    transform: translate3d(-16px, 4px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tab-fade-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Hide scrollbar neatly on horizontally scrollable tab rails */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

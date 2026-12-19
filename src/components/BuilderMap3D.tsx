@@ -22,6 +22,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
+import { GlassTabs } from './GlassTabNav';
 import {
   getBuildingDimensions,
   getEnvironmentDimensions,
@@ -1324,28 +1325,17 @@ export function BuilderMap3D({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
-            <button
-              type="button"
-              onClick={() => handleToggleDim('3d')}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-3 text-xs font-semibold ${
-                viewDim === '3d' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
-              }`}
-            >
-              <Box className="h-3.5 w-3.5" />
-              3D
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToggleDim('2d')}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-3 text-xs font-semibold ${
-                viewDim === '2d' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
-              }`}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              2D
-            </button>
-          </div>
+          <GlassTabs<'3d' | '2d'>
+            ariaLabel="Mode tampilan peta"
+            variant="compact-light"
+            layout="hug"
+            value={viewDim}
+            onChange={(next) => handleToggleDim(next)}
+            items={[
+              { key: '3d', label: '3D', icon: Box, title: 'Tampilan 3D Perspektif' },
+              { key: '2d', label: '2D', icon: Layers, title: 'Tampilan 2D Denah Atas' },
+            ]}
+          />
 
           {!isEditMode && canEdit && (
             <button
@@ -1583,15 +1573,15 @@ export function BuilderMap3D({
             </button>
 
             {!dockCollapsed && (
-              <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 shadow-xl">
+              <div className="glass-nav-rail-dark pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-2xl px-3 py-2 text-slate-100">
                 <button
                   type="button"
                   onClick={() => {
                     setPlaceTemplate(null);
                     setActiveTool('select');
                   }}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${
-                    activeTool === 'select' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-all duration-200 ${
+                    activeTool === 'select' ? 'glass-active-pill-dark text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <MousePointer className="h-3.5 w-3.5" />
@@ -1603,8 +1593,8 @@ export function BuilderMap3D({
                     setPlaceTemplate(null);
                     setActiveTool('move');
                   }}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${
-                    activeTool === 'move' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-all duration-200 ${
+                    activeTool === 'move' ? 'glass-active-pill-dark text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <Move className="h-3.5 w-3.5" />
@@ -1616,8 +1606,8 @@ export function BuilderMap3D({
                     setPlaceTemplate(null);
                     setActiveTool('clone');
                   }}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${
-                    activeTool === 'clone' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-all duration-200 ${
+                    activeTool === 'clone' ? 'glass-active-pill-dark text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <Copy className="h-3.5 w-3.5" />

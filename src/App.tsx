@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   Building2,
+  ChevronDown,
   ClipboardList,
   FileSpreadsheet,
   LayoutDashboard,
   LogOut,
   Map as MapIcon,
-  MoreHorizontal,
   QrCode,
   RefreshCw,
   Settings,
@@ -16,6 +16,12 @@ import {
 } from 'lucide-react';
 import { BuilderMap3D } from './components/BuilderMap3D';
 import { DashboardHome } from './components/DashboardHome';
+import {
+  GlassTabs,
+  MobileGlassBottomNav,
+  TabPanelTransition,
+  type GlassTabItem,
+} from './components/GlassTabNav';
 import { HouseManagementView } from './components/HouseManagementView';
 import { MonitoringView } from './components/MonitoringView';
 import { PublicQrPortal } from './components/PublicQrPortal';
@@ -152,12 +158,38 @@ export default function App() {
 
   // Authenticated Dashboard State
   const [activeMenu, setActiveMenu] = useState<AppMenuKey>('dashboard');
+  const [navDirection, setNavDirection] = useState<'forward' | 'backward' | 'fade'>('fade');
   const [data, setData] = useState<HousingDatabaseState | null>(null);
   const [loadingData, setLoadingData] = useState(false);
   const refreshInFlightRef = useRef(false);
+  const headerControlsRef = useRef<HTMLDivElement>(null);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [dataError, setDataError] = useState('');
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+
+  // Close top header glass popovers on outside click / Escape
+  useEffect(() => {
+    if (!notifOpen && !userMenuOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (headerControlsRef.current && !headerControlsRef.current.contains(event.target as Node)) {
+        setNotifOpen(false);
+        setUserMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setNotifOpen(false);
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [notifOpen, userMenuOpen]);
 
   // Shared QR Preview modal
   const [qrModalTarget, setQrModalTarget] = useState<{
@@ -375,8 +407,11 @@ export default function App() {
 
   if (checkingStatus) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm font-medium text-slate-600">Memeriksa status sistem...</p>
+      <div className="ambient-glass-canvas flex min-h-screen items-center justify-center p-6">
+        <div className="glass-nav-rail-light flex items-center gap-3 rounded-2xl px-5 py-3.5">
+          <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-blue-600 shadow-[0_0_12px_rgba(37,99,235,0.85)]" />
+          <p className="font-display text-sm font-semibold text-slate-700">Memeriksa status sistem...</p>
+        </div>
       </div>
     );
   }
@@ -384,10 +419,16 @@ export default function App() {
   // Screen 1: Username (User ID) + Password Login (No Google login required for staff; no demo accounts; no API config on login)
   if (!staffSession) {
     return (
-      <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-10">
-        <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+      <div className="ambient-glass-canvas relative flex min-h-screen flex-col justify-center overflow-hidden px-4 py-10">
+        <div aria-hidden="true" className="ambient-glass-grid pointer-events-none absolute inset-0" />
+        <div aria-hidden="true" className="glass-ambient-orb pointer-events-none absolute -left-24 top-10 h-80 w-80 rounded-full bg-sky-400/25 blur-3xl" />
+        <div aria-hidden="true" className="glass-ambient-orb-delayed pointer-events-none absolute -right-20 bottom-10 h-96 w-96 rounded-full bg-blue-600/20 blur-3xl" />
+        <div className="glass-popover-light relative z-10 mx-auto w-full max-w-md rounded-3xl p-7">
           <div className="mb-5">
-            <h1 className="text-2xl font-bold tracking-normal text-slate-900">
+            <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-2xl glass-brand-mark text-white">
+              <Building2 className="h-5 w-5" />
+            </div>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900">
               Management Mess Housing
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
@@ -546,234 +587,435 @@ export default function App() {
     );
   }
 
-  // Screen 3: Authenticated Enterprise Workspace (6 Menus + Mobile-First + Desktop Sidebar)
+  // Screen 3: Authenticated Enterprise Workspace (Floating Glass Tab Navigation + Mobile Glass Dock)
   const user = staffSession.user;
   const perms = getRolePermissions(user.Role);
+  const role = user.Role;
 
-  const navItems: Array<{ key: AppMenuKey; label: string; shortLabel: string; icon: typeof LayoutDashboard }> = [
-    { key: 'dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: LayoutDashboard },
-    { key: 'manajemen-rumah', label: 'Manajemen Rumah', shortLabel: 'Rumah', icon: Building2 },
-    { key: 'builder-map', label: '3D & 2D Builder Map', shortLabel: 'Peta 3D', icon: MapIcon },
-    { key: 'monitoring', label: 'Monitoring Pengajuan', shortLabel: 'Monitoring', icon: ClipboardList },
-    { key: 'laporan', label: 'Laporan & Download Lampiran', shortLabel: 'Laporan', icon: FileSpreadsheet },
-    { key: 'pengaturan', label: 'Pengaturan Sistem', shortLabel: 'Pengaturan', icon: Settings },
-  ].filter((item) => canAccessMenu(user.Role, item.key as AppMenuKey)) as Array<{
-    key: AppMenuKey;
-    label: string;
-    shortLabel: string;
-    icon: typeof LayoutDashboard;
-  }>;
+  const allActiveRequests = (data?.pengajuan || []).filter((p) =>
+    role === 'KTU'
+      ? p.Status === 'Baru'
+      : role === 'PA'
+        ? p.Status === 'Dalam Pemeriksaan'
+        : role === 'HROps'
+          ? p.Status === 'Dalam Tindak Lanjut'
+          : p.Status === 'Baru' ||
+            p.Status === 'Dalam Pemeriksaan' ||
+            p.Status === 'Dalam Tindak Lanjut',
+  );
+  const incomingRequests = [...allActiveRequests].sort((a, b) =>
+    (b.Server_Received_At || b.Created_At || '').localeCompare(
+      a.Server_Received_At || a.Created_At || '',
+    ),
+  );
+  const hasNewNotif = incomingRequests.length > 0;
+  const stageHint =
+    role === 'KTU'
+      ? 'Perlu diperiksa KTU'
+      : role === 'PA'
+        ? 'Perlu tindak lanjut PA'
+        : role === 'HROps'
+          ? 'Perlu persetujuan HROps'
+          : 'Antrean aktif proses';
+
+  const baseNavItems: Array<GlassTabItem<AppMenuKey> & { fullLabel: string }> = [
+    { key: 'dashboard', label: 'Dashboard', shortLabel: 'Dashboard', fullLabel: 'Dashboard', icon: LayoutDashboard, title: 'Dashboard — Ringkasan Operasional' },
+    { key: 'manajemen-rumah', label: 'Rumah', shortLabel: 'Rumah', fullLabel: 'Manajemen Rumah', icon: Building2, title: 'Manajemen Rumah — Unit, Penghuni, Inventaris & QR' },
+    { key: 'builder-map', label: 'Peta 3D', shortLabel: 'Peta 3D', fullLabel: '3D & 2D Builder Map', icon: MapIcon, title: '3D & 2D Builder Map' },
+    {
+      key: 'monitoring',
+      label: 'Monitoring',
+      shortLabel: 'Monitoring',
+      fullLabel: 'Monitoring Pengajuan',
+      icon: ClipboardList,
+      title: 'Monitoring Pengajuan',
+      badge: hasNewNotif ? incomingRequests.length : undefined,
+      badgeTone: 'red',
+    },
+    { key: 'laporan', label: 'Laporan', shortLabel: 'Laporan', fullLabel: 'Laporan & Download Lampiran', icon: FileSpreadsheet, title: 'Laporan & Download Lampiran' },
+    { key: 'pengaturan', label: 'Pengaturan', shortLabel: 'Pengaturan', fullLabel: 'Pengaturan Sistem', icon: Settings, title: 'Pengaturan Sistem' },
+  ];
+
+  const navItems = baseNavItems.filter((item) => canAccessMenu(user.Role, item.key));
+  const activeNavItem = navItems.find((n) => n.key === activeMenu);
+
+  const navigateToMenu = (nextKey: AppMenuKey) => {
+    if (nextKey === activeMenu) return;
+    const prevIdx = navItems.findIndex((item) => item.key === activeMenu);
+    const nextIdx = navItems.findIndex((item) => item.key === nextKey);
+    if (prevIdx >= 0 && nextIdx >= 0) {
+      setNavDirection(nextIdx > prevIdx ? 'forward' : 'backward');
+    } else {
+      setNavDirection('fade');
+    }
+    setActiveMenu(nextKey);
+    setNotifOpen(false);
+    setUserMenuOpen(false);
+    setMobileMoreOpen(false);
+  };
 
   const primaryMobileTabs = navItems.slice(0, 4);
-  const extraMobileTabs = navItems.slice(4);
+  const extraMobileTabs = navItems.slice(4).map((item) => ({
+    ...item,
+    label: item.fullLabel,
+  }));
+
+  const userInitials = (user.Nama_Lengkap || user.User_ID || 'U')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      {/* Desktop Dark Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col bg-slate-900 text-slate-100 lg:flex">
-        <div className="border-b border-slate-800 px-5 py-5">
-          <p className="font-display text-base font-bold tracking-tight text-white">
-            Management Mess Housing
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            {user.Role} · Wilayah {user.Wilayah || 'ALL'}
-          </p>
-        </div>
+    <div className="ambient-glass-canvas relative flex min-h-screen flex-col overflow-x-clip">
+      {/* Ambient Sapphire Glass Depth Layer */}
+      <div aria-hidden="true" className="ambient-glass-grid pointer-events-none fixed inset-0 z-0" />
+      <div
+        aria-hidden="true"
+        className="glass-ambient-orb pointer-events-none fixed -top-28 left-[14%] z-0 h-80 w-80 rounded-full bg-sky-400/22 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="glass-ambient-orb-delayed pointer-events-none fixed -top-24 right-[10%] z-0 h-96 w-96 rounded-full bg-blue-600/18 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="glass-ambient-orb pointer-events-none fixed bottom-10 right-[22%] z-0 h-72 w-72 rounded-full bg-cyan-400/14 blur-3xl"
+      />
 
-        <nav className="flex-1 space-y-1 p-3" aria-label="Menu Utama">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeMenu === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setActiveMenu(item.key)}
-                className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-left text-sm font-medium transition-colors ${
-                  active
-                    ? 'bg-blue-700 text-white'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-slate-800 p-4">
-          <p className="truncate text-xs font-semibold text-white">{user.Nama_Lengkap}</p>
-          <p className="truncate text-[11px] text-slate-400">{user.User_ID}</p>
-          <button
-            type="button"
-            onClick={() => void handleFullLogout()}
-            className="mt-3 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border border-slate-700 text-xs font-semibold text-slate-200 hover:bg-slate-800"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Keluar
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-6">
-          <div className="min-w-0">
-            <h1 className="truncate text-sm font-bold text-slate-900 lg:text-base">
-              {navItems.find((n) => n.key === activeMenu)?.label || 'Management Mess Housing'}
-            </h1>
+      {/* Sticky Top Floating Glass Navigation Header */}
+      <header className="glass-header-shell lg:py-3.5 sticky top-0 z-30 w-full">
+        {/* Mobile & Tablet Compact Glass Header */}
+        <div className="glass-mobile-header flex h-14 items-center justify-between gap-2 px-4 lg:hidden">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="glass-brand-mark flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white">
+              <Building2 className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-sm font-bold leading-tight text-slate-900">
+                {activeNavItem?.fullLabel || 'Management Mess Housing'}
+              </h1>
+              <p className="truncate text-[10px] font-medium text-blue-700/80">
+                {user.Role} · Wilayah {user.Wilayah || 'ALL'}
+              </p>
+            </div>
           </div>
-          <div className="relative flex items-center gap-2">
-            {(() => {
-              const role = staffSession?.user?.Role;
-              const allActive = (data?.pengajuan || []).filter((p) =>
-                role === 'KTU'
-                  ? p.Status === 'Baru'
-                  : role === 'PA'
-                    ? p.Status === 'Dalam Pemeriksaan'
-                    : role === 'HROps'
-                      ? p.Status === 'Dalam Tindak Lanjut'
-                      : p.Status === 'Baru' ||
-                        p.Status === 'Dalam Pemeriksaan' ||
-                        p.Status === 'Dalam Tindak Lanjut',
-              );
-              const incomingRequests = allActive.sort((a, b) =>
-                (b.Server_Received_At || b.Created_At || '').localeCompare(
-                  a.Server_Received_At || a.Created_At || '',
-                ),
-              );
-              const hasNewNotif = incomingRequests.length > 0;
-              const stageHint =
-                role === 'KTU'
-                  ? 'Perlu diperiksa KTU'
-                  : role === 'PA'
-                    ? 'Perlu tindak lanjut PA'
-                    : role === 'HROps'
-                      ? 'Perlu persetujuan HROps'
-                      : 'Antrean aktif proses';
 
-              return (
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setNotifOpen((prev) => !prev)}
-                    aria-label="Notifikasi Pengajuan"
-                    className="relative inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                  >
-                    <Bell className="h-4 w-4" />
-                    {hasNewNotif && (
-                      <span
-                        title={`${incomingRequests.length} pengajuan ${stageHint.toLowerCase()}`}
-                        className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white"
-                      />
-                    )}
-                  </button>
-
-                  {notifOpen && (
-                    <div className="absolute right-0 z-40 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
-                      <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-3.5 py-2.5">
-                        <div>
-                          <p className="text-xs font-bold text-slate-900">
-                            Notifikasi Pengajuan ({incomingRequests.length})
-                          </p>
-                          <p className="text-[10px] text-slate-500">{stageHint}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setNotifOpen(false)}
-                          className="text-[11px] font-medium text-slate-500 hover:text-slate-800"
-                        >
-                          Tutup
-                        </button>
-                      </div>
-                      <div className="max-h-72 divide-y divide-slate-100 overflow-y-auto">
-                        {incomingRequests.length === 0 ? (
-                          <div className="px-4 py-6 text-center text-xs text-slate-500">
-                            Tidak ada pengajuan baru pada tahap Anda saat ini.
-                          </div>
-                        ) : (
-                          incomingRequests.slice(0, 6).map((item) => (
-                            <button
-                              key={item.Pengajuan_ID}
-                              type="button"
-                              onClick={() => {
-                                setNotifOpen(false);
-                                setActiveMenu('monitoring');
-                              }}
-                              className="block w-full px-3.5 py-2.5 text-left transition-colors hover:bg-blue-50/60"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-slate-900">
-                                  {item.Wilayah} · Rumah {item.Nomor_Rumah}
-                                </span>
-                                <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700">
-                                  {item.Status}
-                                </span>
-                              </div>
-                              <p className="mt-0.5 truncate text-xs text-slate-700">
-                                {item.Jenis_Pengajuan} — {item.Nama_Pengaju} ({item.Jabatan})
-                              </p>
-                              <p className="mt-0.5 text-[10px] text-slate-400">
-                                {item.Tanggal_Pengajuan || item.Pengajuan_ID}
-                              </p>
-                            </button>
-                          ))
-                        )}
-                      </div>
-                      <div className="border-t border-slate-100 bg-slate-50 p-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNotifOpen(false);
-                            setActiveMenu('monitoring');
-                          }}
-                          className="w-full rounded-lg bg-blue-700 py-2 text-xs font-semibold text-white hover:bg-blue-800"
-                        >
-                          Buka Monitoring Pengajuan
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setUserMenuOpen(false);
+                setNotifOpen((prev) => !prev);
+              }}
+              aria-label="Notifikasi Pengajuan"
+              className="glass-action-btn relative inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-700"
+            >
+              <Bell className="h-4 w-4" />
+              {hasNewNotif && (
+                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.85)] ring-2 ring-white" />
+              )}
+            </button>
             <button
               type="button"
               onClick={() => void refreshData()}
               disabled={loadingData}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              aria-label="Sinkronisasi data"
+              className="glass-action-btn inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 disabled:opacity-60"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loadingData ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">{loadingData ? 'Memuat...' : 'Sinkronisasi'}</span>
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingData ? 'animate-spin text-blue-600' : ''}`} />
             </button>
             <button
               type="button"
               onClick={() => void handleFullLogout()}
               aria-label="Keluar"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 lg:hidden"
+              className="glass-action-btn inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-700"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-3.5 w-3.5" />
             </button>
           </div>
-        </header>
+        </div>
 
-        <main className="flex-1 p-4 lg:p-6">
-          {dataError && (
-            <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-800">
-              {dataError}
+        {/* Desktop Floating Glass Capsule Navigation */}
+        <div
+          ref={headerControlsRef}
+          className="relative mx-auto hidden max-w-[1600px] items-center justify-between gap-3 px-6 lg:flex"
+        >
+          {/* Left: Luminous Brand Emblem */}
+          <button
+            type="button"
+            onClick={() => navigateToMenu('dashboard')}
+            className="group flex shrink-0 items-center gap-2.5 rounded-2xl pr-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
+          >
+            <div className="glass-brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition-transform duration-200 group-hover:scale-105">
+              <Building2 className="h-5 w-5" />
             </div>
-          )}
+            <div className="hidden min-w-0 xl:block">
+              <p className="truncate font-display text-sm font-bold leading-tight text-slate-900">
+                Management Mess
+              </p>
+              <p className="truncate text-[10.5px] font-semibold text-blue-700/80">
+                {user.Role} · {user.Wilayah || 'ALL'}
+              </p>
+            </div>
+          </button>
 
-          {!data && loadingData ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-              Memuat data dari Google Sheets...
-            </div>
-          ) : data ? (
-            <>
-              {activeMenu === 'dashboard' && (
-                <DashboardHome data={data} onNavigate={setActiveMenu} />
+          {/* Center: Signature Dark Sapphire Glass Tab Navigation Rail */}
+          <GlassTabs
+            items={navItems}
+            value={activeMenu}
+            onChange={navigateToMenu}
+            ariaLabel="Menu Utama"
+            variant="dark-rail"
+            layout="hug"
+            className="max-w-full"
+          />
+
+          {/* Right: Frosted Glass Utility Controls + User Profile Popover */}
+          <div className="relative flex shrink-0 items-center gap-2">
+            {/* Notification Bell */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setUserMenuOpen(false);
+                  setNotifOpen((prev) => !prev);
+                }}
+                aria-label="Notifikasi Pengajuan"
+                aria-expanded={notifOpen}
+                className={`glass-action-btn relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 ${
+                  notifOpen ? 'border-blue-400 text-blue-700 shadow-[0_0_20px_-4px_rgba(56,189,248,0.55)]' : ''
+                }`}
+              >
+                <Bell className="h-4 w-4" />
+                {hasNewNotif && (
+                  <span
+                    title={`${incomingRequests.length} pengajuan ${stageHint.toLowerCase()}`}
+                    className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.9)] ring-2 ring-white"
+                  />
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="glass-popover-light glass-popover-enter absolute right-0 z-50 mt-2.5 w-80 overflow-hidden rounded-2xl">
+                  <div className="flex items-center justify-between border-b border-blue-100/80 bg-blue-50/45 px-4 py-3">
+                    <div>
+                      <p className="font-display text-xs font-bold text-slate-900">
+                        Notifikasi Pengajuan ({incomingRequests.length})
+                      </p>
+                      <p className="text-[10.5px] text-slate-500">{stageHint}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setNotifOpen(false)}
+                      className="rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-500 transition-colors hover:bg-blue-100/60 hover:text-blue-800"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                  <div className="max-h-72 divide-y divide-slate-200/50 overflow-y-auto">
+                    {incomingRequests.length === 0 ? (
+                      <div className="px-4 py-7 text-center text-xs text-slate-500">
+                        Tidak ada pengajuan baru pada tahap Anda saat ini.
+                      </div>
+                    ) : (
+                      incomingRequests.slice(0, 6).map((item) => (
+                        <button
+                          key={item.Pengajuan_ID}
+                          type="button"
+                          onClick={() => navigateToMenu('monitoring')}
+                          className="block w-full px-4 py-3 text-left transition-colors hover:bg-blue-50/70"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-display text-xs font-bold text-slate-900">
+                              {item.Wilayah} · Rumah {item.Nomor_Rumah}
+                            </span>
+                            <span className="rounded-full bg-red-100/90 px-2 py-0.5 text-[10px] font-semibold text-red-700 ring-1 ring-red-200/70">
+                              {item.Status}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-slate-700">
+                            {item.Jenis_Pengajuan} — {item.Nama_Pengaju} ({item.Jabatan})
+                          </p>
+                          <p className="mt-0.5 text-[10px] text-slate-400">
+                            {item.Tanggal_Pengajuan || item.Pengajuan_ID}
+                          </p>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                  <div className="border-t border-blue-100/80 bg-white/55 p-2.5">
+                    <button
+                      type="button"
+                      onClick={() => navigateToMenu('monitoring')}
+                      className="glass-active-pill-light w-full rounded-xl py-2.5 font-display text-xs font-semibold text-white transition-transform hover:scale-[1.01] active:scale-[0.98]"
+                    >
+                      Buka Monitoring Pengajuan
+                    </button>
+                  </div>
+                </div>
               )}
+            </div>
+
+            {/* Sync Button */}
+            <button
+              type="button"
+              onClick={() => void refreshData()}
+              disabled={loadingData}
+              title={loadingData ? 'Menyinkronkan...' : 'Sinkronisasi data Google Sheets'}
+              className="glass-action-btn inline-flex h-10 items-center gap-1.5 rounded-xl px-3 font-display text-xs font-semibold text-slate-700 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingData ? 'animate-spin text-blue-600' : 'text-blue-700'}`} />
+              <span className="hidden 2xl:inline">{loadingData ? 'Memuat...' : 'Sinkron'}</span>
+            </button>
+
+            {/* User Profile Glass Pill + Popover */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen(false);
+                  setUserMenuOpen((prev) => !prev);
+                }}
+                aria-expanded={userMenuOpen}
+                aria-label="Profil Pengguna"
+                className={`glass-action-btn inline-flex h-10 items-center gap-2 rounded-xl pl-1.5 pr-2 text-left ${
+                  userMenuOpen ? 'border-blue-400 shadow-[0_0_20px_-4px_rgba(56,189,248,0.5)]' : ''
+                }`}
+              >
+                <span className="glass-brand-mark flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-display text-[11px] font-bold text-white">
+                  {userInitials}
+                </span>
+                <span className="hidden max-w-[110px] truncate font-display text-xs font-semibold text-slate-800 2xl:inline">
+                  {user.Nama_Lengkap}
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${
+                    userMenuOpen ? 'rotate-180 text-blue-700' : ''
+                  }`}
+                />
+              </button>
+
+              {userMenuOpen && (
+                <div className="glass-popover-light glass-popover-enter absolute right-0 z-50 mt-2.5 w-64 overflow-hidden rounded-2xl p-2">
+                  <div className="rounded-xl border border-blue-100/80 bg-blue-50/55 p-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="glass-brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-display text-xs font-bold text-white">
+                        {userInitials}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-xs font-bold text-slate-900">
+                          {user.Nama_Lengkap}
+                        </p>
+                        <p className="truncate font-mono-tabular text-[10.5px] text-slate-500">
+                          {user.User_ID}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
+                        {user.Role}
+                      </span>
+                      <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-slate-700 ring-1 ring-slate-200/70">
+                        Wilayah {user.Wilayah || 'ALL'}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleFullLogout()}
+                    className="mt-2 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-red-200/80 bg-red-50/75 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100/90"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Keluar dari Sistem
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Notification Popover */}
+        {notifOpen && (
+          <div className="glass-popover-light glass-popover-enter fixed right-3 top-16 z-50 w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl lg:hidden">
+            <div className="flex items-center justify-between border-b border-blue-100/80 bg-blue-50/45 px-4 py-3">
+              <div>
+                <p className="font-display text-xs font-bold text-slate-900">
+                  Notifikasi Pengajuan ({incomingRequests.length})
+                </p>
+                <p className="text-[10.5px] text-slate-500">{stageHint}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNotifOpen(false)}
+                className="rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-500 hover:bg-blue-100/60"
+              >
+                Tutup
+              </button>
+            </div>
+            <div className="max-h-72 divide-y divide-slate-200/50 overflow-y-auto">
+              {incomingRequests.length === 0 ? (
+                <div className="px-4 py-6 text-center text-xs text-slate-500">
+                  Tidak ada pengajuan baru pada tahap Anda saat ini.
+                </div>
+              ) : (
+                incomingRequests.slice(0, 6).map((item) => (
+                  <button
+                    key={item.Pengajuan_ID}
+                    type="button"
+                    onClick={() => navigateToMenu('monitoring')}
+                    className="block w-full px-4 py-3 text-left transition-colors hover:bg-blue-50/70"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-xs font-bold text-slate-900">
+                        {item.Wilayah} · Rumah {item.Nomor_Rumah}
+                      </span>
+                      <span className="rounded-full bg-red-100/90 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+                        {item.Status}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-slate-700">
+                      {item.Jenis_Pengajuan} — {item.Nama_Pengaju} ({item.Jabatan})
+                    </p>
+                  </button>
+                ))
+              )}
+            </div>
+            <div className="border-t border-blue-100/80 bg-white/55 p-2.5">
+              <button
+                type="button"
+                onClick={() => navigateToMenu('monitoring')}
+                className="glass-active-pill-light w-full rounded-xl py-2.5 font-display text-xs font-semibold text-white"
+              >
+                Buka Monitoring Pengajuan
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Main Content Area */}
+      <main className="relative z-10 mx-auto w-full max-w-[1600px] flex-1 px-4 pb-28 pt-4 lg:px-6 lg:pb-8 lg:pt-3">
+        {dataError && (
+          <div className="mb-4 rounded-2xl border border-red-200/80 bg-red-50/85 p-4 text-xs font-medium text-red-800 backdrop-blur-md">
+            {dataError}
+          </div>
+        )}
+
+        {!data && loadingData ? (
+          <div className="glass-nav-rail-light flex items-center justify-center gap-3 rounded-2xl p-12 text-center text-sm font-medium text-slate-600">
+            <RefreshCw className="h-4 w-4 animate-spin text-blue-600" />
+            Memuat data dari Google Sheets...
+          </div>
+        ) : data ? (
+          <TabPanelTransition
+            transitionKey={activeMenu}
+            direction={activeMenu === 'builder-map' ? 'fade' : navDirection}
+          >
+            {activeMenu === 'dashboard' && (
+              <DashboardHome data={data} onNavigate={navigateToMenu} />
+            )}
 
               {activeMenu === 'manajemen-rumah' && (
                 <HouseManagementView
@@ -875,84 +1117,32 @@ export default function App() {
                   onReconnectWorkspace={handleGoogleConnect}
                 />
               )}
-            </>
+            </TabPanelTransition>
           ) : !loadingData ? (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+            <div className="rounded-2xl border border-amber-200/90 bg-amber-50/85 p-5 text-sm text-amber-900 backdrop-blur-md">
               <p className="font-semibold">Data belum dapat dimuat</p>
               <p className="mt-1 text-xs leading-relaxed">{dataError || 'Periksa koneksi Google Sheets, lalu coba sinkronisasi kembali.'}</p>
               <button
                 type="button"
                 onClick={() => void refreshData()}
                 disabled={loadingData}
-                className="mt-3 inline-flex min-h-[40px] items-center rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white disabled:opacity-60"
+                className="mt-3 inline-flex min-h-[40px] items-center rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white disabled:opacity-60"
               >
                 Coba Sinkronisasi Lagi
               </button>
             </div>
           ) : null}
-        </main>
-      </div>
+      </main>
 
-      {/* Mobile Bottom Navigation Bar (<= 15% mobile height) */}
-      <nav
-        aria-label="Navigasi Bawah"
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white lg:hidden pb-safe"
-      >
-        <div className="grid h-16 grid-cols-5 items-center">
-          {primaryMobileTabs.map((item) => {
-            const Icon = item.icon;
-            const active = activeMenu === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => {
-                  setActiveMenu(item.key);
-                  setMobileMoreOpen(false);
-                }}
-                className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px] font-semibold ${
-                  active ? 'text-blue-700' : 'text-slate-500'
-                }`}
-              >
-                <Icon className="h-5 w-5" />
-                <span className="truncate">{item.shortLabel}</span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setMobileMoreOpen((o) => !o)}
-            className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px] font-semibold ${
-              extraMobileTabs.some((t) => t.key === activeMenu) ? 'text-blue-700' : 'text-slate-500'
-            }`}
-          >
-            <MoreHorizontal className="h-5 w-5" />
-            <span>Lainnya</span>
-          </button>
-        </div>
-
-        {mobileMoreOpen && extraMobileTabs.length > 0 && (
-          <div className="border-t border-slate-200 bg-white p-2">
-            {extraMobileTabs.map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => {
-                    setActiveMenu(item.key);
-                    setMobileMoreOpen(false);
-                  }}
-                  className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                >
-                  <Icon className="h-4 w-4 text-blue-700" />
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </nav>
+      {/* Mobile Floating Glass Bottom Navigation Dock */}
+      <MobileGlassBottomNav
+        primaryItems={primaryMobileTabs}
+        extraItems={extraMobileTabs}
+        value={activeMenu}
+        onChange={navigateToMenu}
+        moreOpen={mobileMoreOpen}
+        onToggleMore={setMobileMoreOpen}
+      />
 
       {/* QR Preview & Print Modal */}
       {qrModalTarget && (

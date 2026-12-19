@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { DOCS_FILES, KODE_GS_CONTENT } from '../data/gasDeliverables';
 import type { HousingDatabaseState, StaffUser, UserRole } from '../types/housing';
+import { GlassTabs, TabPanelTransition, type GlassTabItem } from './GlassTabNav';
 
 interface SettingsViewProps {
   data: HousingDatabaseState;
@@ -45,6 +46,7 @@ export function SettingsView({
   const [activeTab, setActiveTab] = useState<'users' | 'api' | 'deployment' | 'none'>(() =>
     canManageUsers ? 'users' : canManageApi ? 'api' : 'none',
   );
+  const [tabDirection, setTabDirection] = useState<'forward' | 'backward' | 'fade'>('fade');
 
   useEffect(() => {
     if (activeTab === 'users' && !canManageUsers) {
@@ -247,54 +249,60 @@ export function SettingsView({
     (u) => String(u.User_ID || '').trim().length > 0,
   );
 
+  const settingsTabs: GlassTabItem<'users' | 'api' | 'deployment'>[] = [
+    ...(canManageUsers
+      ? [
+          {
+            key: 'users' as const,
+            label: 'Pengguna & Role',
+            icon: Users,
+            badge: visibleUsers.length,
+            badgeTone: 'blue' as const,
+          },
+        ]
+      : []),
+    ...(canManageApi
+      ? [
+          {
+            key: 'api' as const,
+            label: 'Pengaturan API',
+            icon: KeyRound,
+          },
+          {
+            key: 'deployment' as const,
+            label: 'Kode.gs & Dokumentasi',
+            icon: FileCode,
+          },
+        ]
+      : []),
+  ];
+
+  const handleSelectSettingsTab = (next: 'users' | 'api' | 'deployment') => {
+    if (next === activeTab) return;
+    const prevIdx = settingsTabs.findIndex((t) => t.key === activeTab);
+    const nextIdx = settingsTabs.findIndex((t) => t.key === next);
+    setTabDirection(nextIdx > prevIdx ? 'forward' : 'backward');
+    setActiveTab(next);
+  };
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900">Pengaturan Sistem</h2>
+        <h2 className="font-display text-xl font-bold text-slate-900">Pengaturan Sistem</h2>
         <p className="text-xs text-slate-500">
           Manajemen akun pengguna, kredensial login, hak akses role, dan pembagian wilayah kerja
         </p>
       </div>
 
-      {(canManageUsers || canManageApi) && (
-      <div className="flex flex-wrap overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1">
-        {canManageUsers && (
-          <button
-            type="button"
-            onClick={() => setActiveTab('users')}
-            className={`inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold whitespace-nowrap ${
-              activeTab === 'users' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
-            }`}
-          >
-            <Users className="h-4 w-4" />
-            Pengguna & Role
-          </button>
-        )}
-        {canManageApi && (
-          <button
-            type="button"
-            onClick={() => setActiveTab('api')}
-            className={`inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold whitespace-nowrap ${
-              activeTab === 'api' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
-            }`}
-          >
-            <KeyRound className="h-4 w-4" />
-            Pengaturan API
-          </button>
-        )}
-        {canManageApi && (
-          <button
-            type="button"
-            onClick={() => setActiveTab('deployment')}
-            className={`inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold whitespace-nowrap ${
-              activeTab === 'deployment' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
-            }`}
-          >
-            <FileCode className="h-4 w-4" />
-            Kode.gs & Dokumentasi
-          </button>
-        )}
-      </div>
+      {settingsTabs.length > 0 && activeTab !== 'none' && (
+        <GlassTabs<'users' | 'api' | 'deployment'>
+          ariaLabel="Submenu Pengaturan Sistem"
+          variant="light-glass"
+          layout="fill"
+          value={activeTab}
+          onChange={handleSelectSettingsTab}
+          items={settingsTabs}
+        />
       )}
 
       {notice && (
@@ -308,6 +316,7 @@ export function SettingsView({
         </div>
       )}
 
+      <TabPanelTransition transitionKey={activeTab} direction={tabDirection}>
       {activeTab === 'users' && canManageUsers && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <form
@@ -683,6 +692,7 @@ export function SettingsView({
           </div>
         </section>
       )}
+      </TabPanelTransition>
     </div>
   );
 }

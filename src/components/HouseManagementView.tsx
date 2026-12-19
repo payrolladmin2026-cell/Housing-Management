@@ -26,6 +26,7 @@ import type {
   StatusUnit,
 } from '../types/housing';
 import { LiveCameraCapture } from './LiveCameraCapture';
+import { GlassTabs, TabPanelTransition, type GlassTabItem } from './GlassTabNav';
 
 interface HouseManagementViewProps {
   data: HousingDatabaseState;
@@ -54,6 +55,16 @@ export function HouseManagementView({
   onPreviewQr,
 }: HouseManagementViewProps) {
   const [activeTab, setActiveTab] = useState<HouseTab>('master-unit');
+  const [tabDirection, setTabDirection] = useState<'forward' | 'backward' | 'fade'>('fade');
+  const houseTabOrder: HouseTab[] = ['master-unit', 'penghuni', 'inventaris', 'qr-rumah'];
+  const handleSelectTab = (next: HouseTab) => {
+    if (next === activeTab) return;
+    const prevIdx = houseTabOrder.indexOf(activeTab);
+    const nextIdx = houseTabOrder.indexOf(next);
+    setTabDirection(nextIdx > prevIdx ? 'forward' : 'backward');
+    setActiveTab(next);
+    setPage(1);
+  };
   const [wilayahFilter, setWilayahFilter] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -543,34 +554,46 @@ export function HouseManagementView({
         )}
       </div>
 
-      {/* Segmented Tabs */}
-      <div className="flex overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1">
-        {[
-          { key: 'master-unit', label: 'Master Unit', icon: Building2 },
-          { key: 'penghuni', label: 'Penghuni', icon: Users },
-          { key: 'inventaris', label: 'Inventaris', icon: Package },
-          { key: 'qr-rumah', label: 'QR Rumah', icon: QrCode },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => {
-                setActiveTab(tab.key as HouseTab);
-                setPage(1);
-              }}
-              className={`inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
-                active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Glassmorphism Segmented Tabs */}
+      <GlassTabs<HouseTab>
+        ariaLabel="Submenu Manajemen Rumah"
+        variant="light-glass"
+        layout="fill"
+        value={activeTab}
+        onChange={handleSelectTab}
+        items={
+          [
+            {
+              key: 'master-unit',
+              label: 'Master Unit',
+              icon: Building2,
+              badge: filteredUnits.length,
+              badgeTone: 'blue',
+            },
+            {
+              key: 'penghuni',
+              label: 'Penghuni',
+              icon: Users,
+              badge: filteredPenghuni.length,
+              badgeTone: 'emerald',
+            },
+            {
+              key: 'inventaris',
+              label: 'Inventaris',
+              icon: Package,
+              badge: filteredInventaris.length,
+              badgeTone: 'amber',
+            },
+            {
+              key: 'qr-rumah',
+              label: 'QR Rumah',
+              icon: QrCode,
+              badge: filteredUnits.filter((u) => u.QR_Status === 'Aktif').length,
+              badgeTone: 'blue',
+            },
+          ] satisfies GlassTabItem<HouseTab>[]
+        }
+      />
 
       {/* Filters */}
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -606,7 +629,8 @@ export function HouseManagementView({
       </div>
 
       {/* Tab Content */}
-      <div className="rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-2xl border border-blue-100/80 bg-white/90 shadow-sm shadow-blue-100/30 backdrop-blur-sm">
+        <TabPanelTransition transitionKey={activeTab} direction={tabDirection}>
         {activeTab === 'master-unit' && (
           <>
             {filteredUnits.length === 0 ? (
@@ -859,6 +883,7 @@ export function HouseManagementView({
             )}
           </>
         )}
+        </TabPanelTransition>
 
         {/* Pagination */}
         {totalPages > 1 && (

@@ -207,22 +207,62 @@ export function MonitoringView({
         </p>
       </div>
 
-      {/* Monitoring Status Counters */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
-        {[
-          { label: 'Total', value: counts.Total },
-          { label: 'Baru', value: counts.Baru },
-          { label: 'Diperiksa', value: counts['Dalam Pemeriksaan'] },
-          { label: 'Disetujui', value: counts.Disetujui },
-          { label: 'Ditolak', value: counts.Ditolak },
-          { label: 'Tindak Lanjut', value: counts['Dalam Tindak Lanjut'] },
-          { label: 'Selesai', value: counts.Selesai },
-        ].map((c) => (
-          <div key={c.label} className="rounded-xl border border-slate-200 bg-white p-3.5">
-            <p className="text-[11px] font-semibold text-slate-500">{c.label}</p>
-            <p className="mt-1 font-mono-tabular text-2xl font-bold text-slate-900">{c.value}</p>
-          </div>
-        ))}
+      {/* Interactive Glass Status Filter Tabs */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-7" role="group" aria-label="Filter status pengajuan">
+        {(
+          [
+            { label: 'Total', value: counts.Total, status: '' as StatusPengajuan | '', dot: 'bg-slate-400' },
+            { label: 'Baru', value: counts.Baru, status: 'Baru' as StatusPengajuan, dot: 'bg-sky-500' },
+            { label: 'Diperiksa', value: counts['Dalam Pemeriksaan'], status: 'Dalam Pemeriksaan' as StatusPengajuan, dot: 'bg-amber-500' },
+            { label: 'Disetujui', value: counts.Disetujui, status: 'Disetujui' as StatusPengajuan, dot: 'bg-emerald-500' },
+            { label: 'Ditolak', value: counts.Ditolak, status: 'Ditolak' as StatusPengajuan, dot: 'bg-rose-500' },
+            { label: 'Tindak Lanjut', value: counts['Dalam Tindak Lanjut'], status: 'Dalam Tindak Lanjut' as StatusPengajuan, dot: 'bg-violet-500' },
+            { label: 'Selesai', value: counts.Selesai, status: 'Selesai' as StatusPengajuan, dot: 'bg-teal-500' },
+          ]
+        ).map((c) => {
+          const active = statusFilter === c.status;
+          return (
+            <button
+              key={c.label}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setStatusFilter(c.status)}
+              className={`group relative cursor-pointer overflow-hidden rounded-2xl p-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 active:scale-[0.98] ${
+                active ? 'glass-status-tab-active text-white' : 'glass-status-tab text-slate-900'
+              }`}
+            >
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="glass-beam pointer-events-none absolute inset-x-4 bottom-0 h-[1.5px] rounded-full"
+                />
+              )}
+              <div className="flex items-center justify-between gap-2">
+                <p
+                  className={`truncate text-[11px] font-semibold ${
+                    active ? 'text-sky-100' : 'text-slate-500 group-hover:text-blue-700'
+                  }`}
+                >
+                  {c.label}
+                </p>
+                <span
+                  className={`h-2 w-2 shrink-0 rounded-full transition-transform duration-200 ${
+                    active
+                      ? 'scale-110 bg-sky-200 shadow-[0_0_8px_rgba(186,230,253,0.95)]'
+                      : c.dot
+                  }`}
+                />
+              </div>
+              <p
+                className={`mt-1.5 font-mono-tabular text-2xl font-bold ${
+                  active ? 'text-white [text-shadow:0_1px_10px_rgba(125,211,252,0.5)]' : 'text-slate-900'
+                }`}
+              >
+                {c.value}
+              </p>
+            </button>
+          );
+        })}
       </div>
 
       {/* Filter Toolbar */}
